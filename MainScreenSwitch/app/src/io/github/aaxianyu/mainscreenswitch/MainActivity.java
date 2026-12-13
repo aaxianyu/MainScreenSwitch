@@ -239,10 +239,9 @@ public class MainActivity extends Activity {
 
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.VERTICAL);
-        header.setPadding(0, dp(4), 0, dp(10));
+        header.setPadding(dp(18), dp(4), dp(18), dp(10));
         TextView appTitle = text(header, "主屏切换", 22, ON_SURFACE);
         appTitle.setTypeface(Typeface.DEFAULT_BOLD);
-        text(header, "仅支持 Moto Razr 2022（XT2251-1）", 13, ON_SURFACE_VARIANT);
         root.addView(header);
 
         LinearLayout statusCard = card(root);
@@ -461,6 +460,7 @@ public class MainActivity extends Activity {
         LinearLayout aboutCard = card(root);
         text(aboutCard, versionText(), 13, ON_SURFACE_VARIANT);
         TextView projectLink = text(aboutCard, "项目主页 github.com/aaxianyu/MainScreenSwitch", 13, PRIMARY);
+        text(aboutCard, "仅支持 Moto Razr 2022（XT2251-1）", 13, ON_SURFACE_VARIANT);
         projectLink.setOnClickListener(v -> {
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW,

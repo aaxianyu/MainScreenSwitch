@@ -116,13 +116,14 @@ public class PresetActivity extends Activity {
                 Gravity.END | Gravity.TOP));
         root.addView(header);
 
-        LinearLayout chipRow1 = chipRow(root);
+        LinearLayout chipCard = card(root);
+        LinearLayout chipRow1 = chipRow(chipCard);
         resChip = chip(chipRow1, false);
         dpiChip = chip(chipRow1, true);
-        LinearLayout chipRow2 = chipRow(root);
+        LinearLayout chipRow2 = chipRow(chipCard);
         foldChip = chip(chipRow2, false);
         cutChip = chip(chipRow2, true);
-        LinearLayout chipRow3 = chipRow(root);
+        LinearLayout chipRow3 = chipRow(chipCard);
         rotChip = chip(chipRow3, false);
         TextView ghost = chip(chipRow3, true);
         ghost.setVisibility(View.INVISIBLE);
@@ -387,7 +388,7 @@ public class PresetActivity extends Activity {
             return;
         }
         prefs().edit().putString(KEY_RES, wi + "x" + hi).apply();
-        selectSegByLabel(resSeg, "");
+        selectSegByLabel(resSeg, resSegLabel());
         refreshSummary();
         flashSaved();
     }
@@ -562,7 +563,7 @@ public class PresetActivity extends Activity {
     private LinearLayout chipRow(LinearLayout parent) {
         LinearLayout r = new LinearLayout(this);
         r.setOrientation(LinearLayout.HORIZONTAL);
-        r.setPadding(dp(18), 0, dp(18), dp(8));
+        r.setPadding(0, 0, 0, dp(8));
         parent.addView(r);
         return r;
     }
