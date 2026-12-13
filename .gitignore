@@ -1,0 +1,17 @@
+# 构建产物不入库
+*.zip
+*.zip.001
+*.zip.002
+*.zip.003
+*.img
+*.apk
+*.apk.idsig
+*.tar
+*.tar.md5
+
+# 构建中间产物
+out/
+*.iml
+.idea/
+.gradle/
+local.properties
