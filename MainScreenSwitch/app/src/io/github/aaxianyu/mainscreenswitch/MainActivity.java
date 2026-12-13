@@ -81,7 +81,6 @@ public class MainActivity extends Activity {
     private Button prevSegButton;
     private TextView resTitle, resHelper, dpiHelper;
     private TextView noteView;
-    private Switch bootSwitch;
     private Dialog foldTipDialog;
     private DisplayManager displayManager;
 
@@ -264,15 +263,6 @@ public class MainActivity extends Activity {
         chipFold = chip(chips2, false);
         chipCutout = chip(chips2, true);
         statusCard.addView(chips2);
-
-        bootSwitch = new Switch(this);
-        bootSwitch.setText("开机自动切换外屏");
-        bootSwitch.setTextSize(17);
-        bootSwitch.setTextColor(ON_SURFACE);
-        bootSwitch.setChecked(prefs().getBoolean("boot_swap", false));
-        bootSwitch.setOnCheckedChangeListener((b, checked) ->
-                prefs().edit().putBoolean("boot_swap", checked).apply());
-        statusCard.addView(bootSwitch);
 
         TextView backendLabel = text(statusCard, "执行方式", 15, ON_SURFACE_VARIANT);
         backendLabel.setPadding(0, dp(10), 0, dp(4));
@@ -1135,7 +1125,7 @@ public class MainActivity extends Activity {
         if (noteView != null) {
             boolean folded = hingeAngle >= 0 && hingeAngle < 30f;
             if (currentSwapped) {
-                noteView.setText("恢复会完整重启（约 1 分钟），并关闭开机自动切换。");
+                noteView.setText("恢复会完整重启（约 1 分钟）。");
             } else if (folded) {
                 noteView.setText("切换会软重启（约 30 秒），当前已合上，点开始即执行。");
             } else {
@@ -1294,9 +1284,9 @@ public class MainActivity extends Activity {
             String head = folded
                     ? "外屏将作为主屏，设备软重启（约 30 秒）。当前已合上，点「开始切换」即开始。"
                     : "外屏将作为主屏，设备软重启（约 30 秒）。点「开始切换」后请合上手机，合上即开始。";
-            msg = head + "切换后自动锁定为展开并应用瀑布屏，此后无论是否合上都由外屏显示。开机自动切换需在开机时保持合上。";
+            msg = head + "切换后自动锁定为展开并应用瀑布屏，此后无论是否合上都由外屏显示。";
         } else {
-            msg = "系统将会完整重启（约 1 分钟），恢复后刘海为默认，并会关闭“开机自动切换外屏”，请确认。";
+            msg = "系统将会完整重启（约 1 分钟），恢复后刘海为默认，请确认。";
         }
         showSimpleConfirm(
                 toOuter ? "切换到全功能外屏？" : "恢复正常内屏？",
@@ -1475,8 +1465,6 @@ public class MainActivity extends Activity {
             }).start();
             return;
         }
-        prefs().edit().putBoolean("boot_swap", false).apply();
-        if (bootSwitch != null) bootSwitch.setChecked(false);
         switching = true;
         startSwap(true);
     }

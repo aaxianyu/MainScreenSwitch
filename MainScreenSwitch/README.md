@@ -11,7 +11,6 @@ MainScreenSwitch/            仓库根（.git、.gitignore）
   MainScreenSwitch/
     app/        源码（src、res、libs）与离线构建脚本 build.ps1
     release/    构建产物 MainScreenSwitch.apk
-    ux-review/  UI 评审材料
     README.md
 ```
 

@@ -1,7 +1,6 @@
 package io.github.aaxianyu.mainscreenswitch;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 import android.service.quicksettings.Tile;
@@ -45,14 +44,12 @@ public class SwapTileService extends TileService {
         }).start();
     }
 
-    // BootReceiver decides whether to swap at boot from boot_swap and fold_lock;
-    // a tile swap must record the same intent as the in-app toggle.
+    // The in-app toggle records the fold lock before launching the swap script;
+    // a tile swap must record the same value.
     private void applySwapPrefs(boolean restoring) {
-        SharedPreferences prefs = createDeviceProtectedStorageContext()
-                .getSharedPreferences("main_screen_switch", Context.MODE_PRIVATE);
-        SharedPreferences.Editor e = prefs.edit().putString("fold_lock", restoring ? "reset" : "5");
-        if (restoring) e.putBoolean("boot_swap", false);
-        e.apply();
+        createDeviceProtectedStorageContext()
+                .getSharedPreferences("main_screen_switch", Context.MODE_PRIVATE)
+                .edit().putString("fold_lock", restoring ? "reset" : "5").apply();
     }
 
     private void onLaunchFailed() {
