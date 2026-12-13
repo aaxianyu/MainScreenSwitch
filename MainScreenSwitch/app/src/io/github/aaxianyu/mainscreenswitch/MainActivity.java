@@ -1523,8 +1523,8 @@ public class MainActivity extends Activity {
         prefs().edit().putString("fold_lock", swapped ? "reset" : "5").apply();
         Log.d(TAG, "startSwap swapped=" + swapped);
         toggleBtn.setEnabled(false);
-        toggleBtn.setText("正在切换，即将软重启…");
-        appendLog("开始切换（" + (swapped ? "恢复正常" : "切换到外屏") + "）…");
+        toggleBtn.setText(swapped ? "正在恢复，即将完整重启…" : "正在切换，即将软重启…");
+        appendLog((swapped ? "开始恢复" : "开始切换") + "…");
         if (swapped) appendLog("恢复正常需要完整重启，约 1 分钟。");
         new Thread(() -> {
             boolean ok = swapped
