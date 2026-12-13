@@ -4,6 +4,9 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.net.Uri;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -60,6 +63,8 @@ public class MainActivity extends Activity {
     private final List<Button> foldSeg = new ArrayList<>();
     private final List<Button> backendSeg = new ArrayList<>();
     private final List<Button> cutSeg = new ArrayList<>();
+    private final List<Button> rotSeg = new ArrayList<>();
+    private final List<Button> ftrSeg = new ArrayList<>();
     private String lastFoldText = "默认";
     private boolean currentSwapped;
     private boolean switching;
@@ -374,6 +379,25 @@ public class MainActivity extends Activity {
                 "刘海：默认"));
         helper(cutCard, "消除某些应用在外屏作为主屏时的黑边；切换全功能外屏时自动应用瀑布屏，恢复内屏时还原默认。");
 
+        LinearLayout rotCard = card(root);
+        sectionTitle(rotCard, "主屏方向");
+        LinearLayout ftrRow = segRow(rotCard);
+        segButton(ftrRow, ftrSeg, "跟随系统", () -> runCmd(
+                "wm fixed-to-user-rotation -d 0 disabled", "方向锁定：跟随系统"));
+        segButton(ftrRow, ftrSeg, "锁定方向", () -> runCmd(
+                "wm fixed-to-user-rotation -d 0 enabled", "方向锁定：锁定方向"));
+        LinearLayout rotRow = segRow(rotCard);
+        LinearLayout.LayoutParams rotRowLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rotRowLp.setMargins(0, dp(8), 0, 0);
+        rotRow.setLayoutParams(rotRowLp);
+        segButton(rotRow, rotSeg, "自由", () -> runCmd("wm user-rotation -d 0 free", "方向：自由"));
+        segButton(rotRow, rotSeg, "0°", () -> runCmd("wm user-rotation -d 0 lock 0", "方向：0°"));
+        segButton(rotRow, rotSeg, "90°", () -> runCmd("wm user-rotation -d 0 lock 1", "方向：90°"));
+        segButton(rotRow, rotSeg, "180°", () -> runCmd("wm user-rotation -d 0 lock 2", "方向：180°"));
+        segButton(rotRow, rotSeg, "270°", () -> runCmd("wm user-rotation -d 0 lock 3", "方向：270°"));
+        helper(rotCard, "作用于当前主屏（display 0）。跟随系统时方向由系统旋转控制；锁定方向后系统旋转开关不再生效，用下方按钮选择角度或恢复自由。");
+
         LinearLayout logCard = card(root);
         sectionTitle(logCard, "执行日志");
         logView = new TextView(this);
@@ -416,6 +440,18 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(160)));
         TextView logHint = text(logCard, "可上下滑动查看历史。", 12, ON_SURFACE_VARIANT);
         logHint.setPadding(0, dp(6), 0, 0);
+
+        LinearLayout aboutCard = card(root);
+        text(aboutCard, versionText(), 13, ON_SURFACE_VARIANT);
+        TextView projectLink = text(aboutCard, "项目主页 github.com/aaxianyu/MainScreenSwitch", 13, PRIMARY);
+        projectLink.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW,
+                        Uri.parse("https://github.com/aaxianyu/MainScreenSwitch")));
+            } catch (Exception e) {
+                appendLog("无法打开浏览器：" + e.getMessage());
+            }
+        });
 
         ScrollView outer = new ScrollView(this) {
             @Override
@@ -1077,10 +1113,12 @@ public class MainActivity extends Activity {
         }
         if (useRoot) {
             new Thread(() -> {
-                String out = SwapScripts.execCmd(this, 
+                String out = SwapScripts.execCmd(this,
                         "echo SIZE; wm size -d 0; echo DENSITY; wm density -d 0; "
                                 + "echo DS; cmd device_state state; "
-                                + "echo CUTOUT; settings get secure display_cutout_emulation", 15);
+                                + "echo CUTOUT; settings get secure display_cutout_emulation; "
+                                + "echo ROT; wm user-rotation -d 0; "
+                                + "echo FTR; wm fixed-to-user-rotation -d 0", 15);
                 runOnUiThread(() -> applyStatusDetails(out));
             }).start();
         }
@@ -1110,6 +1148,17 @@ public class MainActivity extends Activity {
         boolean waterfall = cut != null && cut.contains("waterfall");
         chipCutout.setText("刘海：" + (waterfall ? "瀑布屏" : "默认"));
         selectSegByLabel(cutSeg, waterfall ? "瀑布屏" : "默认");
+
+        String ftr = section(out, "FTR", null);
+        selectSegByLabel(ftrSeg, ftr != null && ftr.contains("enabled") ? "锁定方向" : "跟随系统");
+        String rot = section(out, "ROT", "FTR");
+        String rotLabel = "自由";
+        if (rot != null) {
+            for (int i = 0; i < 4; i++) {
+                if (rot.contains("lock " + i)) rotLabel = (i * 90) + "°";
+            }
+        }
+        selectSegByLabel(rotSeg, rotLabel);
         lastResLabel = applyResHighlight(res);
         lastDpiLabel = applyDpiHighlight(dpi);
         String curName = currentSwapped ? "外屏" : "内屏";
@@ -1492,5 +1541,14 @@ public class MainActivity extends Activity {
                 }
             });
         }).start();
+    }
+
+    private String versionText() {
+        try {
+            PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+            return "版本 " + info.versionName + "（versionCode " + info.getLongVersionCode() + "）";
+        } catch (Exception e) {
+            return "版本 —";
+        }
     }
 }
