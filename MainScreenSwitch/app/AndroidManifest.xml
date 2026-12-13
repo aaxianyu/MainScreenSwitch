@@ -21,6 +21,11 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".PresetActivity"
+            android:configChanges="density|screenSize|screenLayout|orientation|keyboardHidden|fontScale"
+            android:exported="false" />
+
         <service
             android:name=".SwapTileService"
             android:label="主屏切换"

@@ -76,12 +76,29 @@ public final class SwapScripts {
             android.content.SharedPreferences prefs = ctx.createDeviceProtectedStorageContext()
                     .getSharedPreferences("main_screen_switch", Context.MODE_PRIVATE);
             boolean outerTarget = name.endsWith("_on.sh");
-            String res = prefs.getString(outerTarget ? "res_outer" : "res_inner", "");
+            String res = prefs.getString(outerTarget ? PresetActivity.KEY_RES : "res_inner", "");
             if (res == null || res.isEmpty()) {
                 res = outerTarget ? "1400x1000" : "1080x2400";
             }
-            int dpi = prefs.getInt(outerTarget ? "dpi_outer" : "dpi_inner", 0);
-            String filled = script.replace("__RES__", res).replace("__DPI__", String.valueOf(dpi));
+            int dpi = prefs.getInt(outerTarget ? PresetActivity.KEY_DPI : "dpi_inner", 0);
+            String cutout = prefs.getBoolean(PresetActivity.KEY_CUTOUT, true)
+                    ? "settings put secure display_cutout_emulation com.android.internal.display.cutout.emulation.waterfall >> $LOG 2>&1\n"
+                            + "cmd overlay enable --user 0 com.android.internal.display.cutout.emulation.waterfall >> $LOG 2>&1"
+                    : "";
+            String fold = prefs.getString(PresetActivity.KEY_FOLD, "5");
+            String foldLines = "cmd device_state state " + fold + " >> $LOG 2>&1"
+                    + ("reset".equals(fold) ? "" : "\nsetprop persist.sys.cli.devicestate " + fold);
+            String ftr = prefs.getString(PresetActivity.KEY_FTR, "disabled");
+            String rot = prefs.getString(PresetActivity.KEY_ROT, "free");
+            String rotSet = "free".equals(rot) ? "free" : "lock " + rot;
+            String filled = script
+                    .replace("__OUTER_RES__", res)
+                    .replace("__RES__", res)
+                    .replace("__DPI__", String.valueOf(dpi))
+                    .replace("__CUTOUT_LINES__", cutout)
+                    .replace("__FOLD_LINES__", foldLines)
+                    .replace("__FTR__", ftr)
+                    .replace("__ROTSET__", rotSet);
             File f = new File(ctx.getFilesDir(), name);
             try {
                 writeScript(f, filled);
@@ -245,9 +262,8 @@ public final class SwapScripts {
             setprop persist.sys.cli.lidstate 0
             setprop persist.sys.cli.devicestate 0
             wm size 1080x2400 -d 0 >> $LOG 2>&1
-            wm size 1400x1000 -d 1 >> $LOG 2>&1
-            settings put secure display_cutout_emulation com.android.internal.display.cutout.emulation.waterfall >> $LOG 2>&1
-            cmd overlay enable --user 0 com.android.internal.display.cutout.emulation.waterfall >> $LOG 2>&1
+            wm size __OUTER_RES__ -d 1 >> $LOG 2>&1
+            __CUTOUT_LINES__
             sleep 3
             setprop ctl.restart zygote
             echo "zygote restart sent" >> $LOG
@@ -255,10 +271,11 @@ public final class SwapScripts {
             phys=$(wm size -d 0 2>/dev/null | head -1)
             case "$phys" in
               *800x573*)
-                wm size __RES__ -d 0 >> $LOG 2>&1
+                wm size __OUTER_RES__ -d 0 >> $LOG 2>&1
                 [ "__DPI__" -ne 0 ] && wm density __DPI__ -d 0 >> $LOG 2>&1
-                cmd device_state state 5 >> $LOG 2>&1
-                setprop persist.sys.cli.devicestate 5
+                __FOLD_LINES__
+                wm fixed-to-user-rotation -d 0 __FTR__ >> $LOG 2>&1
+                wm user-rotation -d 0 __ROTSET__ >> $LOG 2>&1
                 echo "ON done" >> $LOG ;;
             *)
                 start mlid

@@ -21,6 +21,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
 import android.util.Log;
+import android.view.Surface;
 import android.view.Display;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -251,7 +252,23 @@ public class MainActivity extends Activity {
         toggleBtn = filledButton("切换");
         toggleBtn.setOnClickListener(v -> onToggle());
         statusCard.addView(toggleBtn);
-        infoView = text(statusCard, "姿态：— | 主屏：—", 13, ON_SURFACE_VARIANT);
+
+        Button presetBtn = new Button(this);
+        presetBtn.setText("切换参数");
+        presetBtn.setTextSize(15);
+        presetBtn.setTextColor(PRIMARY);
+        GradientDrawable presetBg = new GradientDrawable();
+        presetBg.setColor(Color.TRANSPARENT);
+        presetBg.setCornerRadius(dp(999));
+        presetBg.setStroke(dp(1), OUTLINE);
+        presetBtn.setBackground(presetBg);
+        presetBtn.setPadding(dp(16), dp(10), dp(16), dp(10));
+        LinearLayout.LayoutParams presetLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        presetLp.setMargins(0, dp(10), 0, dp(6));
+        presetBtn.setLayoutParams(presetLp);
+        presetBtn.setOnClickListener(v -> startActivity(new Intent(this, PresetActivity.class)));
+        infoView = text(statusCard, "姿态：— | 主屏：— | 方向：—", 13, ON_SURFACE_VARIANT);
         infoView.setPadding(0, 0, 0, dp(6));
         sensorManager = (SensorManager) getSystemService(SENSOR_SERVICE);
         hingeSensor = sensorManager != null
@@ -452,6 +469,7 @@ public class MainActivity extends Activity {
                 appendLog("无法打开浏览器：" + e.getMessage());
             }
         });
+        root.addView(presetBtn);
 
         ScrollView outer = new ScrollView(this) {
             @Override
@@ -1105,6 +1123,7 @@ public class MainActivity extends Activity {
     private void refreshStatus(boolean useRoot) {
         boolean swapped = SwapScripts.isSwappedFast(this);
         currentSwapped = swapped;
+        updateInfo();
         enableFoldSegment();
         statusValue.setText(swapped ? "外屏为主屏（当前已切换）" : "正常内屏主屏");
         if (!switching) {
@@ -1245,7 +1264,20 @@ public class MainActivity extends Activity {
     }
 
     private void updateInfo() {
-        if (infoView != null) infoView.setText(posturePart + " | " + screenPart);
+        if (infoView != null) {
+            infoView.setText(posturePart + " | " + screenPart + " | 方向：" + rotationLabel());
+        }
+    }
+
+    private String rotationLabel() {
+        Display d = getDisplay();
+        if (d == null) return "—";
+        switch (d.getRotation()) {
+            case Surface.ROTATION_90: return "90°";
+            case Surface.ROTATION_180: return "180°";
+            case Surface.ROTATION_270: return "270°";
+            default: return "0°";
+        }
     }
 
     private static boolean isOuterPanel(Display display) {
