@@ -75,7 +75,6 @@ public class MainActivity extends Activity {
     private SensorManager sensorManager;
     private Sensor hingeSensor;
     private volatile float hingeAngle = -1f;
-    private boolean waitingFold;
     private boolean logTouching;
     private boolean logHasContent;
     private float downY;
@@ -87,7 +86,6 @@ public class MainActivity extends Activity {
     private Button prevSegButton;
     private TextView resTitle, resHelper, dpiHelper;
     private TextView noteView;
-    private Dialog foldTipDialog;
     private DisplayManager displayManager;
 
     private final DisplayManager.DisplayListener displayListener = new DisplayManager.DisplayListener() {
@@ -117,13 +115,6 @@ public class MainActivity extends Activity {
             String label = folded ? "折叠" : opened ? "展开" : "半开";
             posturePart = "姿态：" + label + "（" + Math.round(angle) + "°）";
             updateInfo();
-            if (waitingFold && folded) {
-                waitingFold = false;
-                handler.removeCallbacks(foldTimeout);
-                dismissFoldTip();
-                appendLog("检测到已合上，开始切换…");
-                startSwap(false);
-            }
         }
 
         @Override
@@ -131,15 +122,6 @@ public class MainActivity extends Activity {
         }
     };
 
-    private final Runnable foldTimeout = () -> {
-        if (!waitingFold) return;
-        waitingFold = false;
-        switching = false;
-        toggleBtn.setEnabled(true);
-        toggleBtn.setText("切换为外屏主显示");
-        dismissFoldTip();
-        appendLog("等待合上超时，已取消。请合上手机后重试。");
-    };
     private EditText wInput, hInput, dpiInput;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -330,7 +312,7 @@ public class MainActivity extends Activity {
         resRow2Lp.setMargins(0, dp(8), 0, 0);
         resRow2.setLayoutParams(resRow2Lp);
         segButton(resRow2, resSeg, "1080×2400", () -> applyResolution("1080x2400"));
-        segButton(resRow2, resSeg, "还原", () -> applyResolution(""));
+        segButton(resRow2, resSeg, "自定义", () -> { if (wInput != null) wInput.requestFocus(); });
         resHelper = helper(resCard, "应用到当前主屏（内屏）并保存；10 秒内点「保存更改」保留，超时自动还原。");
         LinearLayout custRow = new LinearLayout(this);
         resCard.addView(custRow);
@@ -354,7 +336,7 @@ public class MainActivity extends Activity {
         segButton(dpiRow, dpiSeg, "306", () -> applyDpi(306));
         segButton(dpiRow, dpiSeg, "360", () -> applyDpi(360));
         segButton(dpiRow, dpiSeg, "400", () -> applyDpi(400));
-        segButton(dpiRow, dpiSeg, "还原", () -> applyDpi(0));
+        segButton(dpiRow, dpiSeg, "自定义", () -> { if (dpiInput != null) dpiInput.requestFocus(); });
         dpiHelper = helper(dpiCard, "应用到当前主屏（内屏）并保存；10 秒内点「保存更改」保留，超时自动还原。过低密度可能导致桌面异常。");
         LinearLayout dpiCustRow = new LinearLayout(this);
         dpiCard.addView(dpiCustRow);
@@ -503,9 +485,6 @@ public class MainActivity extends Activity {
         }
         int savedDpi = prefs().getInt(initiallySwapped ? "dpi_outer" : "dpi_inner", 0);
         if (savedDpi > 0) dpiInput.setText(String.valueOf(savedDpi));
-        if (!prefs().contains("fold_lock") && initiallySwapped) {
-            prefs().edit().putString("fold_lock", "5").apply();
-        }
     }
 
     @Override
@@ -528,13 +507,6 @@ public class MainActivity extends Activity {
         resumed = false;
         if (sensorManager != null) sensorManager.unregisterListener(hingeListener);
         if (displayManager != null) displayManager.unregisterDisplayListener(displayListener);
-        if (waitingFold) {
-            waitingFold = false;
-            switching = false;
-            handler.removeCallbacks(foldTimeout);
-            toggleBtn.setEnabled(true);
-            toggleBtn.setText("切换为外屏主显示");
-        }
         handler.removeCallbacks(refreshLoop);
         super.onPause();
     }
@@ -542,7 +514,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         rikka.shizuku.Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener);
-        dismissFoldTip();
         if (confirmDialog != null && confirmDialog.isShowing()) confirmDialog.dismiss();
         handler.removeCallbacksAndMessages(null);
         super.onDestroy();
@@ -1159,6 +1130,15 @@ public class MainActivity extends Activity {
         String dpi = findAfter(out, "Override density:", "Physical density:");
         chipRes.setText(res != null ? res.replace("x", "×") : "分辨率 —");
         chipDpi.setText(dpi != null ? dpi + " DPI" : "DPI —");
+        if (wInput != null && hInput != null && !wInput.hasFocus() && !hInput.hasFocus()
+                && wInput.getText().toString().isEmpty() && res != null) {
+            String[] wh = res.split("x");
+            if (wh.length == 2) { wInput.setText(wh[0]); hInput.setText(wh[1]); }
+        }
+        if (dpiInput != null && !dpiInput.hasFocus()
+                && dpiInput.getText().toString().isEmpty() && dpi != null) {
+            dpiInput.setText(dpi);
+        }
         String foldText = foldLockText();
         lastFoldText = foldText;
         chipFold.setText("折叠锁定：" + foldText);
@@ -1215,7 +1195,7 @@ public class MainActivity extends Activity {
         }
         if (matched == null) {
             for (Button b : resSeg) {
-                boolean m = "还原".equals(b.getText().toString());
+                boolean m = "自定义".equals(b.getText().toString());
                 b.setTag(m);
                 styleSeg(resSeg, b);
                 if (m) matched = b.getText().toString();
@@ -1236,7 +1216,7 @@ public class MainActivity extends Activity {
         }
         if (matched == null) {
             for (Button b : dpiSeg) {
-                boolean m = "还原".equals(b.getText().toString());
+                boolean m = "自定义".equals(b.getText().toString());
                 b.setTag(m);
                 styleSeg(dpiSeg, b);
                 if (m) matched = b.getText().toString();
@@ -1361,11 +1341,7 @@ public class MainActivity extends Activity {
     private void showSwapConfirm(boolean toOuter) {
         String msg;
         if (toOuter) {
-            boolean folded = hingeAngle >= 0 && hingeAngle < 30f;
-            String head = folded
-                    ? "外屏将作为主屏，设备软重启（约 30 秒）。当前已合上，点「开始切换」即开始。"
-                    : "外屏将作为主屏，设备软重启（约 30 秒）。点「开始切换」后请合上手机，合上即开始。";
-            msg = head + "切换后自动锁定为展开并应用瀑布屏，此后无论是否合上都由外屏显示。";
+            msg = "外屏将作为主屏，设备软重启（约 30 秒）。分辨率、密度、折叠、刘海与方向将按「切换参数」页的设定应用。";
         } else {
             msg = "系统将会完整重启（约 1 分钟），恢复后刘海为默认，请确认。";
         }
@@ -1466,93 +1442,13 @@ public class MainActivity extends Activity {
         showIfActive(dialog);
     }
 
-    private void showFoldTip() {
-        dismissFoldTip();
-        foldTipDialog = new Dialog(this);
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(26), dp(22), dp(26), dp(18));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(CARD);
-        bg.setCornerRadius(dp(28));
-        box.setBackground(bg);
-        TextView title = new TextView(this);
-        title.setText("请合上手机");
-        title.setTextSize(22);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setTextColor(ON_SURFACE);
-        box.addView(title);
-        TextView msg = new TextView(this);
-        msg.setText("合上手机后会自动开始切换，无需再次点击。");
-        msg.setTextSize(16);
-        msg.setTextColor(ON_SURFACE_VARIANT);
-        msg.setPadding(0, dp(8), 0, dp(6));
-        box.addView(msg);
-        Button ok = filledButton("确认");
-        ok.setOnClickListener(v -> dismissFoldTip());
-        box.addView(ok);
-        foldTipDialog.setContentView(box);
-        foldTipDialog.setCancelable(false);
-        if (foldTipDialog.getWindow() != null) {
-            foldTipDialog.getWindow().setBackgroundDrawable(
-                    new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
-            int w = (int) (getResources().getDisplayMetrics().widthPixels * 0.86);
-            foldTipDialog.getWindow().setLayout(w, ViewGroup.LayoutParams.WRAP_CONTENT);
-        }
-        showIfActive(foldTipDialog);
-    }
-
-    private void dismissFoldTip() {
-        if (foldTipDialog != null) {
-            if (foldTipDialog.isShowing()) foldTipDialog.dismiss();
-            foldTipDialog = null;
-        }
-    }
 
     private void beginSwap(boolean swapped) {
-        if (!swapped) {
-            if (hingeAngle >= 0) {
-                if (hingeAngle < 30f) {
-                    startSwap(false);
-                    return;
-                }
-                waitingFold = true;
-                switching = true;
-                toggleBtn.setEnabled(false);
-                toggleBtn.setText("请合上手机…");
-                appendLog("请合上手机，合上后自动开始切换。");
-                showFoldTip();
-                handler.postDelayed(foldTimeout, 60000);
-                return;
-            }
-            switching = true;
-            toggleBtn.setEnabled(false);
-            toggleBtn.setText("正在检查合上状态…");
-            appendLog("检查手机是否已合上…");
-            new Thread(() -> {
-                String ds = SwapScripts.execCmd(this, "cmd device_state print-state", 8);
-                Log.d(TAG, "fold check raw=" + ds);
-                boolean folded = ds != null && ds.trim().startsWith("0");
-                runOnUiThread(() -> {
-                    if (!folded) {
-                        switching = false;
-                        toggleBtn.setEnabled(true);
-                        toggleBtn.setText("切换为外屏主显示");
-                        appendLog("请先合上手机，等外屏亮起后再点切换。");
-                        return;
-                    }
-                    startSwap(false);
-                });
-            }).start();
-            return;
-        }
-        switching = true;
-        startSwap(true);
+        startSwap(swapped);
     }
 
     private void startSwap(boolean swapped) {
         switching = true;
-        prefs().edit().putString("fold_lock", swapped ? "reset" : "5").apply();
         Log.d(TAG, "startSwap swapped=" + swapped);
         toggleBtn.setEnabled(false);
         toggleBtn.setText(swapped ? "正在恢复，即将完整重启…" : "正在切换，即将软重启…");

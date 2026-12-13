@@ -186,7 +186,7 @@ public class PresetActivity extends Activity {
         sectionTitle(foldCard, "折叠状态");
         LinearLayout foldRow = segRow(foldCard);
         segButton(foldRow, foldSeg, "展开", () -> saveFold("5"));
-        segButton(foldRow, foldSeg, "跟随", () -> saveFold("reset"));
+        segButton(foldRow, foldSeg, "默认", () -> saveFold("reset"));
         foldNow = helper(foldCard, "当前：" + foldText());
         helper(foldCard, "切换完成后外屏的折叠锁定状态。");
 
@@ -235,7 +235,8 @@ public class PresetActivity extends Activity {
             p.edit().putString(KEY_RES, legacy == null || legacy.isEmpty() ? "1400x1000" : legacy).apply();
         }
         if (!p.contains(KEY_DPI)) {
-            p.edit().putInt(KEY_DPI, p.getInt("dpi_outer", 0)).apply();
+            int legacyDpi = p.getInt("dpi_outer", 0);
+            p.edit().putInt(KEY_DPI, legacyDpi > 0 ? legacyDpi : 360).apply();
         }
         if (!p.contains(KEY_FOLD)) p.edit().putString(KEY_FOLD, "5").apply();
         if ("0".equals(p.getString(KEY_FOLD, "5"))) p.edit().putString(KEY_FOLD, "reset").apply();
@@ -267,7 +268,7 @@ public class PresetActivity extends Activity {
 
     private String foldText() {
         String v = prefs().getString(KEY_FOLD, "5");
-        return "reset".equals(v) ? "跟随" : "展开";
+        return "reset".equals(v) ? "默认" : "展开";
     }
 
     private String cutText() {

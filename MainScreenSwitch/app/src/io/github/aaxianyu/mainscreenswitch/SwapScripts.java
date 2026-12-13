@@ -80,7 +80,16 @@ public final class SwapScripts {
             if (res == null || res.isEmpty()) {
                 res = outerTarget ? "1400x1000" : "1080x2400";
             }
-            int dpi = prefs.getInt(outerTarget ? PresetActivity.KEY_DPI : "dpi_inner", 0);
+            int dpi;
+            if (outerTarget) {
+                dpi = prefs.getInt(PresetActivity.KEY_DPI, 0);
+                if (dpi <= 0) {
+                    int legacyDpi = prefs.getInt("dpi_outer", 0);
+                    dpi = legacyDpi > 0 ? legacyDpi : 360;
+                }
+            } else {
+                dpi = prefs.getInt("dpi_inner", 0);
+            }
             String cutout = prefs.getBoolean(PresetActivity.KEY_CUTOUT, true)
                     ? "settings put secure display_cutout_emulation com.android.internal.display.cutout.emulation.waterfall >> $LOG 2>&1\n"
                             + "cmd overlay enable --user 0 com.android.internal.display.cutout.emulation.waterfall >> $LOG 2>&1"
@@ -307,6 +316,12 @@ public final class SwapScripts {
             wm size reset -d 1 >> $LOG 2>&1
             wm density reset -d 0 >> $LOG 2>&1
             wm density reset -d 1 >> $LOG 2>&1
+            wm fixed-to-user-rotation -d 0 disabled >> $LOG 2>&1
+            wm user-rotation -d 0 free >> $LOG 2>&1
+            wm fixed-to-user-rotation -d 1 disabled >> $LOG 2>&1
+            wm user-rotation -d 1 free >> $LOG 2>&1
+            settings put system user_rotation 0 >> $LOG 2>&1
+            settings put system accelerometer_rotation 1 >> $LOG 2>&1
             settings delete secure display_cutout_emulation >> $LOG 2>&1
             cmd overlay disable --user 0 com.android.internal.display.cutout.emulation.waterfall >> $LOG 2>&1
             sleep 2

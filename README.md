@@ -1,6 +1,6 @@
 # 主屏切换（Moto Razr 2022 / XT2251-1）
 
-把外屏设为系统主屏（“全功能外屏”），并可恢复内屏。应用通过 root 或 Shizuku 以 shell 命令修改系统显示设置，因此需要高权限。
+把外屏设为系统主屏（“全功能外屏”），并可恢复内屏。应用通过 root 或 Shizuku 以 shell 命令修改系统显示设置。
 
 > **仅支持 Moto Razr 2022（XT2251-1）**，其他机型不支持，请勿使用。
 
@@ -8,7 +8,7 @@
 
 - 一键把主屏切到外屏，或恢复正常内屏
 - 为当前主屏保存分辨率与密度，10 秒内确认后保留
-- 折叠锁定：展开 / 跟随铰链 / 折叠
+- 折叠锁定：展开 / 默认（跟随铰链） / 折叠
 - 刘海屏设置：瀑布屏 / 默认
 - 快捷设置磁贴：从快捷面板打开应用
 - 切换参数：定义切换到外屏时使用的外屏分辨率、密度、折叠状态、刘海与方向
@@ -16,39 +16,28 @@
 ## 系统要求
 
 - Moto Razr 2022（XT2251-1）
-- Android 12（API 31）及以上
-- root 授权，或已启动并授权的 [Shizuku](https://github.com/RikkaApps/Shizuku)
+- Android 14（其他版本未测试）
+- root 授权或[Shizuku](https://github.com/RikkaApps/Shizuku)
 
-## 安装
+## 下载
 
-从 [Releases](https://github.com/aaxianyu/MainScreenSwitch/releases) 下载 `MainScreenSwitch.apk` 安装（需允许安装未知来源应用），或用 adb：
-
-```powershell
-adb install MainScreenSwitch.apk
-```
+从 [Releases](https://github.com/aaxianyu/MainScreenSwitch/releases) 下载 `MainScreenSwitch.apk` 安装。
 
 也可以自行构建，见下方「构建」。
-
-若设备上装过调试签名的旧版本，需先卸载再安装，否则会因签名不一致而失败。
 
 ## 使用
 
 ### 选择执行方式
 
-在「执行方式」中选择 **Root** 或 **Shizuku**：
-
-- Root：点 Root 后授予 root 权限，应用会检查 `id` 输出确认已授权
-- Shizuku：先在 Shizuku 应用内启动服务，再点 Shizuku 并在弹窗中允许授权
-
-未授权时所有操作都会提示「执行方式未授权」。
+在「执行方式」中选择 **Root** 或 **Shizuku** 并授权。
 
 ### 切换到外屏
 
-点「切换为外屏主显示」，然后合上手机，合上后自动开始切换。设备会软重启（约 30 秒），完成后外屏成为系统主屏。
+点「切换为外屏主显示」，自动开始切换。设备会软重启（约 30 秒），完成后外屏成为系统主屏。
 
 ### 恢复正常内屏
 
-点「恢复正常内屏」，设备会完整重启（约 1 分钟）。展开状态下恢复可能不生效，建议先合上手机再点恢复。
+点「恢复正常内屏」，设备会完整重启（约 1 分钟），并把方向恢复为跟随系统、自由。
 
 ### 快捷磁贴
 
@@ -56,7 +45,7 @@ adb install MainScreenSwitch.apk
 
 ### 分辨率与密度
 
-选择预设或输入数值后立即应用到当前主屏并保存。10 秒内点「保存更改」保留，超时自动还原。切换到外屏时使用「切换参数」里的值。
+选择预设或输入数值后立即应用到当前主屏并保存；数值不在预设时选「自定义」并输入宽高 / DPI。10 秒内点「保存更改」保留，超时自动还原。切换到外屏时使用「切换参数」里的值。
 
 密度过低可能导致桌面反复停止，请谨慎设置。
 
@@ -70,7 +59,7 @@ adb install MainScreenSwitch.apk
 主页底部的「切换参数」打开二级页，定义切换到外屏时使用的固定值：
 
 - 外屏分辨率与密度（含自定义宽高与 DPI）
-- 切换后的折叠状态：展开 / 跟随 / 折叠
+- 切换后的折叠状态：展开 / 默认
 - 切换时是否应用瀑布屏
 - 切换后的主屏方向：跟随系统，或锁定到 0° / 90° / 180° / 270°
 
@@ -141,7 +130,3 @@ $env:MS_KEYPASS  = '<key password>'  # 省略时与 MS_KSPASS 相同
 本项目以 MIT 许可发布，见 [LICENSE](LICENSE)。
 
 `MainScreenSwitch/app/libs` 下的第三方二进制用于离线构建，来源与许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
-
-## 版本
-
-1.0.3（versionCode 4）
