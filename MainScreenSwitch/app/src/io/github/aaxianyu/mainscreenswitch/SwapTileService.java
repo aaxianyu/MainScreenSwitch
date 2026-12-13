@@ -1,19 +1,11 @@
 package io.github.aaxianyu.mainscreenswitch;
 
-import android.content.Context;
-import android.os.Handler;
-import android.os.Looper;
+import android.app.PendingIntent;
+import android.content.Intent;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
-import android.widget.Toast;
 
 public class SwapTileService extends TileService {
-    // A swap script restarts zygote or the device, so a second click within this
-    // window would run a second swap against a machine that is already changing.
-    private static final long CLICK_DEBOUNCE_MS = 5000;
-
-    private long lastClickAt;
-
     @Override
     public void onStartListening() {
         super.onStartListening();
@@ -23,40 +15,11 @@ public class SwapTileService extends TileService {
     @Override
     public void onClick() {
         super.onClick();
-        long now = System.currentTimeMillis();
-        if (now - lastClickAt < CLICK_DEBOUNCE_MS) return;
-        lastClickAt = now;
-        Tile t = getQsTile();
-        if (t != null) {
-            t.setState(Tile.STATE_UNAVAILABLE);
-            t.updateTile();
-        }
-        boolean swapped = SwapScripts.isSwapped(this);
-        new Thread(() -> {
-            boolean ok = swapped
-                    ? SwapScripts.launch(this, SwapScripts.SCRIPT_OFF, "swap_off.sh")
-                    : SwapScripts.launch(this, SwapScripts.SCRIPT_ON, "swap_on.sh");
-            if (ok) {
-                applySwapPrefs(swapped);
-            } else {
-                onLaunchFailed();
-            }
-        }).start();
-    }
-
-    // The in-app toggle records the fold lock before launching the swap script;
-    // a tile swap must record the same value.
-    private void applySwapPrefs(boolean restoring) {
-        createDeviceProtectedStorageContext()
-                .getSharedPreferences("main_screen_switch", Context.MODE_PRIVATE)
-                .edit().putString("fold_lock", restoring ? "reset" : "5").apply();
-    }
-
-    private void onLaunchFailed() {
-        new Handler(Looper.getMainLooper()).post(() -> {
-            Toast.makeText(this, "切换失败：请确认 root 或 Shizuku 已授权", Toast.LENGTH_SHORT).show();
-            updateTile();
-        });
+        Intent intent = new Intent(this, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        // TileService 不接受 Intent 重载，只能通过 PendingIntent 启动应用
+        startActivityAndCollapse(PendingIntent.getActivity(this, 0, intent,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
     }
 
     private void updateTile() {
