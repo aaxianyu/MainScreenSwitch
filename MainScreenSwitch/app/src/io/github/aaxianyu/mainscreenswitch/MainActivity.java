@@ -308,7 +308,7 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         resRow2Lp.setMargins(0, dp(8), 0, 0);
         resRow2.setLayoutParams(resRow2Lp);
-        segButton(resRow2, resSeg, "1080×2340", () -> applyResolution("1080x2340"));
+        segButton(resRow2, resSeg, "1080×2400", () -> applyResolution("1080x2400"));
         segButton(resRow2, resSeg, "还原", () -> applyResolution(""));
         resHelper = helper(resCard, "应用到当前主屏（内屏）并保存；10 秒内点「保存更改」保留，超时自动还原。");
         LinearLayout custRow = new LinearLayout(this);

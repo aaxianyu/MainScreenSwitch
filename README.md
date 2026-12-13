@@ -132,4 +132,4 @@ $env:MS_KEYPASS  = '<key password>'  # 省略时与 MS_KSPASS 相同
 
 ## 版本
 
-1.0.1（versionCode 2）
+1.0.2（versionCode 3）

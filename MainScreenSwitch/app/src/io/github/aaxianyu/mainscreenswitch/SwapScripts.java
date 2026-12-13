@@ -78,7 +78,7 @@ public final class SwapScripts {
             boolean outerTarget = name.endsWith("_on.sh");
             String res = prefs.getString(outerTarget ? "res_outer" : "res_inner", "");
             if (res == null || res.isEmpty()) {
-                res = outerTarget ? "1400x1000" : "1080x2340";
+                res = outerTarget ? "1400x1000" : "1080x2400";
             }
             int dpi = prefs.getInt(outerTarget ? "dpi_outer" : "dpi_inner", 0);
             String filled = script.replace("__RES__", res).replace("__DPI__", String.valueOf(dpi));
@@ -244,7 +244,7 @@ public final class SwapScripts {
             cmd device_state state 0 >> $LOG 2>&1
             setprop persist.sys.cli.lidstate 0
             setprop persist.sys.cli.devicestate 0
-            wm size 1080x2340 -d 0 >> $LOG 2>&1
+            wm size 1080x2400 -d 0 >> $LOG 2>&1
             wm size 1400x1000 -d 1 >> $LOG 2>&1
             settings put secure display_cutout_emulation com.android.internal.display.cutout.emulation.waterfall >> $LOG 2>&1
             cmd overlay enable --user 0 com.android.internal.display.cutout.emulation.waterfall >> $LOG 2>&1
