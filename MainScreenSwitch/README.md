@@ -46,6 +46,7 @@ $env:MS_KEYPASS  = '<key password>'  # 省略时与 MS_KSPASS 相同
 ├─ .gitignore
 ├─ LICENSE
 ├─ THIRD_PARTY_NOTICES.md
+├─ third_party/  Apache-2.0 全文
 └─ MainScreenSwitch/
    ├─ app/      源码（src、res、libs）与离线构建脚本 build.ps1
    ├─ release/  构建输出

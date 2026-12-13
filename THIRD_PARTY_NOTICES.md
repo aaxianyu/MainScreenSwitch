@@ -8,4 +8,6 @@
 | `kotlin-stdlib.jar` | Kotlin Standard Library | Apache-2.0 | https://github.com/JetBrains/kotlin |
 | `annotation.jar` | AndroidX Annotation | Apache-2.0 | https://developer.android.com/jetpack/androidx |
 
-各组件许可的完整文本与版权声明见其上游仓库。分发基于本仓库构建的产物时，请一并遵守上述许可。
+Apache-2.0 全文见 [third_party/Apache-2.0.txt](third_party/Apache-2.0.txt)。各组件版权声明见其上游仓库。
+
+分发基于本仓库构建的产物时，请一并遵守上述许可。
