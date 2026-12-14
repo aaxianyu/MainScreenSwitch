@@ -27,7 +27,7 @@ public class SwapTileService extends TileService {
         if (t == null) return;
         boolean swapped = SwapScripts.isSwapped(this);
         t.setLabel("主屏切换");
-        t.setSubtitle(swapped ? "外屏主显示" : "正常内屏");
+        t.setSubtitle(swapped ? "外屏为主屏" : "正常内屏");
         t.setState(swapped ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
         t.updateTile();
     }

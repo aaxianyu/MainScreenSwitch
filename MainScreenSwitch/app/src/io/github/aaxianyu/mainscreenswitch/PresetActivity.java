@@ -188,7 +188,7 @@ public class PresetActivity extends Activity {
         segButton(foldRow, foldSeg, "展开", () -> saveFold("5"));
         segButton(foldRow, foldSeg, "默认", () -> saveFold("reset"));
         foldNow = helper(foldCard, "当前：" + foldText());
-        helper(foldCard, "切换完成后外屏的折叠锁定状态。");
+        helper(foldCard, "切换后外屏的折叠行为。");
 
         // 4. 刘海屏
         LinearLayout cutCard = card(root);

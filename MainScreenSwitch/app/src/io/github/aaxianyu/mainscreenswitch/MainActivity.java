@@ -375,7 +375,7 @@ public class MainActivity extends Activity {
                 "settings delete secure display_cutout_emulation && "
                         + "cmd overlay disable --user 0 com.android.internal.display.cutout.emulation.waterfall",
                 "刘海：默认"));
-        helper(cutCard, "消除某些应用在外屏作为主屏时的黑边；切换全功能外屏时自动应用瀑布屏，恢复内屏时还原默认。");
+        helper(cutCard, "选择瀑布屏时，消除某些应用在外屏作为主屏时的黑边。");
 
         LinearLayout rotCard = card(root);
         sectionTitle(rotCard, "主屏方向");
@@ -1098,7 +1098,7 @@ public class MainActivity extends Activity {
         enableFoldSegment();
         statusValue.setText(swapped ? "外屏为主屏（当前已切换）" : "正常内屏主屏");
         if (!switching) {
-            toggleBtn.setText(swapped ? "恢复正常内屏" : "切换为外屏主显示");
+            toggleBtn.setText(swapped ? "恢复正常内屏" : "切换到外屏为主屏");
             toggleBtn.setEnabled(true);
         }
         if (useRoot) {
@@ -1123,7 +1123,7 @@ public class MainActivity extends Activity {
             enableFoldSegment();
             statusValue.setText(swappedNow ? "外屏为主屏（当前已切换）" : "正常内屏主屏");
             if (!switching) {
-                toggleBtn.setText(swappedNow ? "恢复正常内屏" : "切换为外屏主显示");
+                toggleBtn.setText(swappedNow ? "恢复正常内屏" : "切换到外屏为主屏");
             }
         }
         String res = findAfter(out, "Override size:", "Physical size:");
@@ -1171,13 +1171,10 @@ public class MainActivity extends Activity {
             dpiHelper.setText("应用到当前主屏（" + curName + "）并保存；10 秒内点「保存更改」保留，超时自动还原。过低密度可能导致桌面异常。");
         }
         if (noteView != null) {
-            boolean folded = hingeAngle >= 0 && hingeAngle < 30f;
             if (currentSwapped) {
                 noteView.setText("恢复会完整重启（约 1 分钟）。");
-            } else if (folded) {
-                noteView.setText("切换会软重启（约 30 秒），当前已合上，点开始即执行。");
             } else {
-                noteView.setText("切换会软重启（约 30 秒），请合上手机后开始。");
+                noteView.setText("切换会软重启（约 30 秒），点开始即执行。");
             }
         }
     }
