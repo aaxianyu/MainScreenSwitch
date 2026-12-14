@@ -396,6 +396,25 @@ public class MainActivity extends Activity {
         segButton(rotRow, rotSeg, "270°", () -> runCmd("wm user-rotation -d 0 lock 3", "方向：270°"));
         helper(rotCard, "作用于当前主屏（display 0）。跟随系统时方向由系统旋转控制；锁定方向后系统旋转开关不再生效，用下方按钮选择角度或恢复自由。");
 
+        LinearLayout standbyCard = card(root);
+        sectionTitle(standbyCard, "熄屏待机");
+        LinearLayout standbyRow = new LinearLayout(this);
+        standbyRow.setOrientation(LinearLayout.HORIZONTAL);
+        standbyCard.addView(standbyRow);
+        Button standbyOff = filledButtonSmall("熄灭屏幕");
+        Button standbyOn = filledButtonSmall("点亮屏幕");
+        LinearLayout.LayoutParams standbyOffLp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        standbyOffLp.setMargins(0, 0, dp(8), 0);
+        standbyOff.setLayoutParams(standbyOffLp);
+        standbyOn.setLayoutParams(new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        standbyOff.setOnClickListener(v -> performStandby(false));
+        standbyOn.setOnClickListener(v -> performStandby(true));
+        standbyRow.addView(standbyOff);
+        standbyRow.addView(standbyOn);
+        helper(standbyCard, "关闭显示与触摸、但不锁屏，设备保持待机；点「点亮屏幕」恢复。需 root 或 Shizuku。");
+
         LinearLayout logCard = card(root);
         sectionTitle(logCard, "执行日志");
         logView = new TextView(this);
@@ -1060,6 +1079,62 @@ public class MainActivity extends Activity {
                 refreshStatus(true);
             });
         }).start();
+    }
+
+    private void performStandby(boolean turnOn) {
+        String label = turnOn ? "点亮屏幕" : "熄灭屏幕";
+        appendLog("执行：" + label);
+        new Thread(() -> {
+            String cmd = buildStandbyCommand(turnOn);
+            String out = cmd == null ? null : SwapScripts.execCmd(this, cmd, 30);
+            boolean ok = out != null && out.contains("\"ok\":true");
+            String detail = out == null ? null : out.trim();
+            if (detail != null && detail.length() > 500) detail = detail.substring(0, 500);
+            final String shown = detail;
+            runOnUiThread(() -> {
+                if (ok) {
+                    appendLog("完成：" + label);
+                    return;
+                }
+                if (shown == null || shown.isEmpty()) {
+                    appendLog("失败/超时：" + label);
+                    showBackendError();
+                } else {
+                    appendLog("失败：" + label + " " + shown);
+                    showSimpleConfirm("熄屏待机失败", shown, "确认", () -> { });
+                }
+            });
+        }).start();
+    }
+
+    // 把 assets 里的 helper dex 以 base64 写入 /data/local/tmp 后由 app_process 执行，
+    // 避免依赖 adb push 或应用私有目录对 shell uid 的可读性。
+    private String buildStandbyCommand(boolean turnOn) {
+        try {
+            byte[] dex;
+            try (java.io.InputStream is = getAssets().open("screenstandby.dex")) {
+                dex = readAll(is);
+            }
+            String b64 = android.util.Base64.encodeToString(dex, android.util.Base64.NO_WRAP);
+            String dexPath = "/data/local/tmp/ms_standby.dex";
+            StringBuilder sb = new StringBuilder();
+            if (turnOn) sb.append("input keyevent 224; ");
+            sb.append("echo ").append(b64).append(" | base64 -d > ").append(dexPath).append("; ");
+            sb.append("CLASSPATH=").append(dexPath).append(" app_process /data/local/tmp ScreenStandby ")
+                    .append(turnOn ? "on" : "off").append("; ");
+            sb.append("rm -f ").append(dexPath);
+            return sb.toString();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static byte[] readAll(java.io.InputStream is) throws java.io.IOException {
+        java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = is.read(buf)) != -1) bos.write(buf, 0, n);
+        return bos.toByteArray();
     }
 
     private void runCmd(String suCmd, String label) {

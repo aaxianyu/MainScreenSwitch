@@ -65,6 +65,7 @@ if ($env:MS_KEYSTORE) {
 foreach ($tool in @("$bt\d8.bat", "$bt\aapt2.exe", "$bt\zipalign.exe", "$bt\apksigner.bat")) {
     if (-not (Test-Path $tool)) { throw "missing build tool: $tool" }
 }
+Remove-Item "$proj\out\dex\classes.dex" -ErrorAction SilentlyContinue
 New-Item -ItemType Directory "$proj\out\dex" -Force | Out-Null
 
 & $javac -encoding UTF-8 -cp $cp -d "$proj\out\classes" (Get-ChildItem "$proj\src\io\github\aaxianyu\mainscreenswitch\*.java").FullName
@@ -72,12 +73,26 @@ if ($LASTEXITCODE -ne 0) { throw "javac failed" }
 $d8Inputs = @((Get-ChildItem -Recurse "$proj\out\classes" -Filter *.class).FullName) + $depJars
 & "$bt\d8.bat" --release --lib $androidJar --output "$proj\out\dex" $d8Inputs
 if ($LASTEXITCODE -ne 0) { throw "d8 failed" }
+
+# Screen-standby helper: compile standalone dex and pack as assets/screenstandby.dex
+$standbyDir = Join-Path $proj 'standby'
+$standbySources = @(Get-ChildItem $standbyDir -Filter *.java -ErrorAction SilentlyContinue).FullName
+if ($standbySources.Count -eq 0) { throw "standby source not found under $standbyDir" }
+$standbyOut = Join-Path $proj 'out\standby'
+Remove-Item $standbyOut -Recurse -Force -ErrorAction SilentlyContinue
+New-Item -ItemType Directory "$standbyOut\classes" -Force | Out-Null
+New-Item -ItemType Directory "$standbyOut\dex" -Force | Out-Null
+& $javac -encoding UTF-8 -cp $androidJar -d "$standbyOut\classes" $standbySources
+if ($LASTEXITCODE -ne 0) { throw "standby javac failed" }
+& "$bt\d8.bat" --release --lib $androidJar --output "$standbyOut\dex" (Get-ChildItem -Recurse "$standbyOut\classes" -Filter *.class).FullName
+if ($LASTEXITCODE -ne 0) { throw "standby d8 failed" }
+
 Remove-Item "$proj\out\app-unsigned.apk", "$proj\out\app-aligned.apk", $release -ErrorAction SilentlyContinue
 & "$bt\aapt2.exe" compile --dir "$proj\res" -o "$proj\out\compiled.zip"
 if ($LASTEXITCODE -ne 0) { throw "aapt2 compile failed" }
 & "$bt\aapt2.exe" link -o "$proj\out\app-unsigned.apk" -I $androidJar --manifest "$proj\AndroidManifest.xml" --min-sdk-version 31 --target-sdk-version 34 "$proj\out\compiled.zip"
 if ($LASTEXITCODE -ne 0) { throw "aapt2 link failed" }
-python -c "import zipfile; z=zipfile.ZipFile(r'$proj\out\app-unsigned.apk','a',zipfile.ZIP_DEFLATED); z.write(r'$proj\out\dex\classes.dex','classes.dex'); z.close(); print('dex added')"
+python -c "import zipfile; z=zipfile.ZipFile(r'$proj\out\app-unsigned.apk','a',zipfile.ZIP_DEFLATED); z.write(r'$proj\out\dex\classes.dex','classes.dex'); z.write(r'$proj\out\standby\dex\classes.dex','assets/screenstandby.dex'); z.close(); print('dex added')"
 if ($LASTEXITCODE -ne 0) { throw "dex injection failed" }
 & "$bt\zipalign.exe" -f -p 4 "$proj\out\app-unsigned.apk" "$proj\out\app-aligned.apk"
 if ($LASTEXITCODE -ne 0) { throw "zipalign failed" }
